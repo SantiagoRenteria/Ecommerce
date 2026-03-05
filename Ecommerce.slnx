@@ -1,0 +1,41 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".env" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="docker-compose.yml" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/General.md" />
+    <File Path="docs/Standards.md" />
+  </Folder>
+  <Folder Name="/docs/domain/">
+    <File Path="docs/domain/UBIQUITOUS_LANGUAGE.md" />
+  </Folder>
+  <Folder Name="/deploy/k8s/">
+    <File Path="deploy/k8s/gateway-deployment.yaml" />
+    <File Path="deploy/k8s/microservices-deployment.yaml" />
+    <File Path="deploy/k8s/namespace.yaml" />
+  </Folder>
+  <Folder Name="/infra/prometheus/">
+    <File Path="infra/prometheus/prometheus.yml" />
+  </Folder>
+  <Folder Name="/src/1. ApiGateway/">
+    <Project Path="src/1. ApiGateway/Ecommerce.ApiGateway/Ecommerce.ApiGateway.csproj" />
+  </Folder>
+  <Folder Name="/src/2. Shared/">
+    <Project Path="src/2. Shared/Ecommerce.SharedKernel/Ecommerce.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/3. Services/">
+    <Project Path="src/3. Services/Basket.Api/Basket.Api.csproj" />
+    <Project Path="src/3. Services/Billing.Api/Billing.Api.csproj" />
+    <Project Path="src/3. Services/Catalog.Api/Catalog.Api.csproj" />
+    <Project Path="src/3. Services/Customers.Api/Customers.Api.csproj" />
+    <Project Path="src/3. Services/Inventory.Api/Inventory.Api.csproj" />
+    <Project Path="src/3. Services/Orders.Api/Orders.Api.csproj" />
+    <Project Path="src/3. Services/Payments.Api/Payments.Api.csproj" />
+    <Project Path="src/3. Services/Shipping.Api/Shipping.Api.csproj" />
+  </Folder>
+</Solution>

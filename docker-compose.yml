@@ -1,0 +1,109 @@
+version: '3.8' # Versión del formato de Docker Compose
+
+services:
+  # ========================================================================
+  # 1. MOTOR RELACIONAL: POSTGRESQL (Transacciones Financieras Estrictas)
+  # Este contenedor alojará múltiples bases de datos lógicas separadas:
+  # -> OrdersDb   (Usada por Orders.Api)
+  # -> BillingDb  (Usada por Billing.Api)
+  # -> PaymentsDb (Usada por Payments.Api)
+  # ========================================================================
+  postgres-server:
+    image: postgres:15-alpine # Versión ligera (alpine) para ahorrar RAM
+    container_name: ecommerce-postgres-server
+    restart: unless-stopped # Se reinicia automáticamente si falla la PC
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # No definimos POSTGRES_DB aquí. EF Core creará cada BD automáticamente
+    ports:
+      - "5432:5432" # Mapeo estándar: "PuertoPC : PuertoContenedor"
+    volumes:
+      # Guarda los datos físicos en tu PC para no perderlos
+      - ecommerce_pgdata:/var/lib/postgresql/data 
+
+  # ========================================================================
+  # 2. MOTOR RELACIONAL: SQL SERVER (Concurrencia y Seguridad)
+  # Este contenedor alojará múltiples bases de datos lógicas separadas:
+  # -> CustomersDb (Usada por Customers.Api / Identity.Api)
+  # -> InventoryDb (Usada por Inventory.Api)
+  # ========================================================================
+  sqlserver-server:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: ecommerce-sqlserver-server
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y" # Aceptación obligatoria de la licencia de Microsoft
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD} # Requiere contraseña compleja
+    ports:
+      - "1433:1433"
+    volumes:
+      - ecommerce_sqldata:/var/opt/mssql
+
+  # ========================================================================
+  # 3. MOTOR NOSQL: MONGODB (Esquemas Flexibles y Lecturas Rápidas)
+  # Este contenedor alojará múltiples bases de datos lógicas separadas:
+  # -> CatalogDb  (Usada por Items.Api para el catálogo)
+  # -> BasketDb   (Usada por Basket.Api para carritos temporales)
+  # -> ShippingDb (Usada por Shipping.Api para tracking de envíos)
+  # ========================================================================
+  mongodb-server:
+    image: mongo:7.0
+    container_name: ecommerce-mongodb-server
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - ecommerce_mongodata:/data/db
+
+  # ========================================================================
+  # 4. MESSAGE BROKER: RABBITMQ (Comunicación Asíncrona)
+  # Uso: Enrutamiento de Eventos de Integración entre microservicios
+  # ========================================================================
+  rabbitmq:
+    image: rabbitmq:3-management-alpine # 'management' habilita la interfaz web
+    container_name: ecommerce-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"   # Puerto TCP para comunicación interna con tus APIs (.NET)
+      - "15672:15672" # Puerto HTTP para el panel de administración (Navegador web)
+
+  # ========================================================================
+  # 5. OBSERVABILIDAD: RECOLECTOR DE MÉTRICAS (Prometheus)
+  # Uso: Extrae métricas de las APIs y las almacena en series de tiempo
+  # ========================================================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ecommerce-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      # Mapeamos la carpeta local a la carpeta de configuración del contenedor
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  # ========================================================================
+  # 6. OBSERVABILIDAD: DASHBOARDS (Grafana)
+  # Uso: Conecta con Prometheus para mostrar gráficos visuales del sistema
+  # ========================================================================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: ecommerce-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+    ports:
+      - "4000:3000" # Panel web de Grafana (http://localhost:3000)
+    depends_on:
+      - prometheus # Instruye a Docker para que levante Prometheus antes que Grafana
+
+# ========================================================================
+# DEFINICIÓN DE VOLÚMENES NOMBRADOS GLOBALES
+# ========================================================================
+volumes:
+  ecommerce_pgdata:
+  ecommerce_sqldata:
+  ecommerce_mongodata:
